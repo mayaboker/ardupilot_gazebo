@@ -19,20 +19,40 @@ namespace gazebo
   class PublishPoseZMQPlugin : public ModelPlugin
   {
   public:
-    void Load(physics::ModelPtr model, sdf::ElementPtr /*_sdf*/) override
+    void Load(physics::ModelPtr model, sdf::ElementPtr _sdf) override
     {
       this->model = model;
       std::cout << "[PublishPoseZMQPlugin] Loaded for model: "
                 << model->GetName() << std::endl;
+
+      // Get IP address, port, and topic from SDF, with defaults
+      std::string ip_address = "*";  // default: bind to all interfaces
+      int port = 5556;
+      this->topic = "camera/pose";  // default topic
+
+      if (_sdf->HasElement("ip_address"))
+      {
+        ip_address = _sdf->Get<std::string>("ip_address");
+      }
+
+      if (_sdf->HasElement("port"))
+      {
+        port = _sdf->Get<int>("port");
+      }
+
+      if (_sdf->HasElement("topic"))
+      {
+        this->topic = _sdf->Get<std::string>("topic");
+      }
 
       // Create ZMQ PUB socket
       this->context = std::make_shared<zmq::context_t>(1);
       this->publisher = std::make_shared<zmq::socket_t>(*this->context, zmq::socket_type::pub);
 
       // Bind or connect
-      std::string address = "tcp://*:5556";  // bind to all interfaces
+      std::string address = "tcp://" + ip_address + ":" + std::to_string(port);
       this->publisher->bind(address);
-      std::cout << "[ZMQ] Publishing on " << address << " topic: camera/pose" << std::endl;
+      std::cout << "[ZMQ] Publishing on " << address << " topic: " << this->topic << std::endl;
 
       // Connect update event
       this->updateConnection = event::Events::ConnectWorldUpdateBegin(
@@ -55,7 +75,8 @@ namespace gazebo
       msgpack::pack(sbuf, data);
 
       // Send multipart ZMQ message (topic + data)
-      zmq::message_t topic_msg("camera/pose", 11);
+      zmq::message_t topic_msg(this->topic.size());
+      memcpy(topic_msg.data(), this->topic.data(), this->topic.size());
       zmq::message_t data_msg(sbuf.size());
       memcpy(data_msg.data(), sbuf.data(), sbuf.size());
 
@@ -69,6 +90,7 @@ namespace gazebo
 
     std::shared_ptr<zmq::context_t> context;
     std::shared_ptr<zmq::socket_t> publisher;
+    std::string topic;
   };
 
   GZ_REGISTER_MODEL_PLUGIN(PublishPoseZMQPlugin)
