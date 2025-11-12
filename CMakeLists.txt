@@ -11,6 +11,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(gazebo REQUIRED)
 #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${GAZEBO_CXX_FLAGS}")
+#ZMQ Msgpack support
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZMQ REQUIRED libzmq)
+pkg_check_modules(MSGPACK REQUIRED msgpack)
 
 if("${GAZEBO_VERSION}" VERSION_LESS "8.0")
     message(FATAL_ERROR "You need at least Gazebo 8.0. Your version: ${GAZEBO_VERSION}")
@@ -125,6 +129,8 @@ include_directories(
         ${PROJECT_SOURCE_DIR}
         include
         ${GAZEBO_INCLUDE_DIRS}
+        ${ZMQ_INCLUDE_DIRS}
+        ${MSGPACK_INCLUDE_DIRS}
         )
 
 link_libraries(
@@ -133,6 +139,8 @@ link_libraries(
 
 link_directories(
         ${GAZEBO_LIBRARY_DIRS}
+        ${ZMQ_LIBRARY_DIRS}
+        ${MSGPACK_LIBRARY_DIRS}
         )
 
 set (plugins_single_header
@@ -157,9 +165,17 @@ endif()
 add_library(PublishPosePlugin SHARED src/PublishPosePlugin.cc)
 target_link_libraries(PublishPosePlugin ${GAZEBO_LIBRARIES})
 
+add_library(PublishPoseZMQPlugin SHARED src/PublishPoseZMQPlugin.cc)
+target_link_libraries(PublishPoseZMQPlugin
+  ${GAZEBO_LIBRARIES}
+  ${ZMQ_LIBRARIES}
+  ${MSGPACK_LIBRARIES}
+)
+
 install(TARGETS ArduCopterIRLockPlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
 install(TARGETS ArduPilotPlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
 install(TARGETS PublishPosePlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
+install(TARGETS PublishPoseZMQPlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
 
 install(DIRECTORY models DESTINATION ${GAZEBO_MODEL_PATH}/..)
 install(DIRECTORY worlds DESTINATION ${GAZEBO_MODEL_PATH}/..)

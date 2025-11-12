@@ -382,8 +382,8 @@
     </link>
     -->
     <!-- plugins -->
-    <plugin name="publish_pose" filename="libPublishPosePlugin.so"/>
-
+    <plugin name="publish_pose_zmq" filename="libPublishPoseZMQPlugin.so"/>
+    
     <plugin filename="libLiftDragPlugin.so" name="rotor_0_blade_1">
       <a0>0.3</a0>
       <alpha_stall>1.4</alpha_stall>
