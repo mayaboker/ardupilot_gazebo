@@ -124,6 +124,8 @@ void GimbalSmall2dPlugin::Init()
 void GimbalSmall2dPluginPrivate::OnStringMsg(ConstGzStringPtr &_msg)
 {
   this->command = atof(_msg->data().c_str());
+  gzerr << "GimbalSmall2dPluginPrivate::OnStringMsg was called with cmd: '" 
+  << _msg->data().c_str()<<"' "<< endl;
 }
 
 /////////////////////////////////////////////////
