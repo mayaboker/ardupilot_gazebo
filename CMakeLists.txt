@@ -172,10 +172,18 @@ target_link_libraries(PublishPoseZMQPlugin
   ${MSGPACK_LIBRARIES}
 )
 
+add_library(WindForcePlugin SHARED src/WindForcePlugin.cc)
+target_link_libraries(WindForcePlugin
+  ${GAZEBO_LIBRARIES}
+  ${ZMQ_LIBRARIES}
+  ${MSGPACK_LIBRARIES}
+)
+
 install(TARGETS ArduCopterIRLockPlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
 install(TARGETS ArduPilotPlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
 install(TARGETS PublishPosePlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
 install(TARGETS PublishPoseZMQPlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
+install(TARGETS WindForcePlugin DESTINATION ${GAZEBO_PLUGIN_PATH})
 
 install(DIRECTORY models DESTINATION ${GAZEBO_MODEL_PATH}/..)
 install(DIRECTORY worlds DESTINATION ${GAZEBO_MODEL_PATH}/..)

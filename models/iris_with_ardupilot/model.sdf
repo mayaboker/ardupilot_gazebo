@@ -386,6 +386,22 @@
       <port>5556</port>
       <topic>camera/pose</topic>
     </plugin>
+    <plugin name="wind_force" filename="libWindForcePlugin.so">
+      <link_name>iris::base_link</link_name>
+      <control_endpoint>tcp://127.0.0.1:5570</control_endpoint>
+      <control_topic>wind/control</control_topic>
+      <status_endpoint>tcp://*:5571</status_endpoint>
+      <status_topic>wind/status</status_topic>
+      <status_rate>2</status_rate>
+      <speed_knots>0</speed_knots>
+      <direction_deg>0</direction_deg>
+      <ramp_start_altitude>0</ramp_start_altitude>
+      <ramp_end_altitude>100</ramp_end_altitude>
+      <air_density>1.225</air_density>
+      <drag_coefficient>1.1</drag_coefficient>
+      <reference_area>0.12</reference_area>
+      <max_force>80</max_force>
+    </plugin>
     
     <plugin filename="libLiftDragPlugin.so" name="rotor_0_blade_1">
       <a0>0.3</a0>
