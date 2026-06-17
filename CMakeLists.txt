@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 2.8 FATAL_ERROR)
 
 
 project(ardupilot_sitl_gazebo)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 #######################
@@ -16,8 +16,8 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(ZMQ REQUIRED libzmq)
 pkg_check_modules(MSGPACK REQUIRED msgpack)
 
-if("${GAZEBO_VERSION}" VERSION_LESS "8.0")
-    message(FATAL_ERROR "You need at least Gazebo 8.0. Your version: ${GAZEBO_VERSION}")
+if("${GAZEBO_VERSION}" VERSION_LESS "9.0")
+    message(FATAL_ERROR "This branch needs at least Gazebo 9.0. Your version: ${GAZEBO_VERSION}")
 else()
     message("Gazebo version: ${GAZEBO_VERSION}")
 endif()

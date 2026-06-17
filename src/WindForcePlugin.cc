@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <cstdint>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -16,6 +17,32 @@
 
 namespace gazebo
 {
+  namespace
+  {
+    bool ZmqReceive(zmq::socket_t &socket, zmq::message_t &message, int flags)
+    {
+#if defined(CPPZMQ_VERSION) && CPPZMQ_VERSION >= 40700
+      zmq::recv_flags recvFlags = flags == ZMQ_DONTWAIT ?
+        zmq::recv_flags::dontwait : zmq::recv_flags::none;
+      zmq::recv_result_t result = socket.recv(message, recvFlags);
+      return static_cast<bool>(result);
+#else
+      return socket.recv(&message, flags);
+#endif
+    }
+
+    void ZmqSend(zmq::socket_t &socket, zmq::message_t &message, int flags)
+    {
+#if defined(CPPZMQ_VERSION) && CPPZMQ_VERSION >= 40700
+      zmq::send_flags sendFlags = flags == ZMQ_SNDMORE ?
+        zmq::send_flags::sndmore : zmq::send_flags::none;
+      socket.send(message, sendFlags);
+#else
+      socket.send(message, flags);
+#endif
+    }
+  }
+
   class WindForcePlugin : public ModelPlugin
   {
   public:
@@ -49,14 +76,14 @@ namespace gazebo
       this->statusRate = this->ReadSdfDouble(_sdf, "status_rate", this->statusRate);
 
       this->context = std::make_shared<zmq::context_t>(1);
-      this->subscriber = std::make_shared<zmq::socket_t>(*this->context, zmq::socket_type::sub);
+      this->subscriber = std::make_shared<zmq::socket_t>(*this->context, ZMQ_SUB);
       this->subscriber->setsockopt(ZMQ_SUBSCRIBE, this->topic.data(), this->topic.size());
       int receiveHighWaterMark = 1;
       this->subscriber->setsockopt(
         ZMQ_RCVHWM, &receiveHighWaterMark, sizeof(receiveHighWaterMark));
       this->subscriber->connect(endpoint);
 
-      this->statusPublisher = std::make_shared<zmq::socket_t>(*this->context, zmq::socket_type::pub);
+      this->statusPublisher = std::make_shared<zmq::socket_t>(*this->context, ZMQ_PUB);
       this->statusPublisher->bind(statusEndpoint);
 
       gzmsg << "[WindForcePlugin] Loaded for model " << this->model->GetName()
@@ -132,16 +159,14 @@ namespace gazebo
       while (true)
       {
         zmq::message_t topicMsg;
-        zmq::recv_result_t topicResult =
-          this->subscriber->recv(topicMsg, zmq::recv_flags::dontwait);
+        const bool topicResult = ZmqReceive(*this->subscriber, topicMsg, ZMQ_DONTWAIT);
         if (!topicResult)
         {
           return;
         }
 
         zmq::message_t payloadMsg;
-        zmq::recv_result_t payloadResult =
-          this->subscriber->recv(payloadMsg, zmq::recv_flags::none);
+        const bool payloadResult = ZmqReceive(*this->subscriber, payloadMsg, 0);
         if (!payloadResult)
         {
           return;
@@ -256,8 +281,8 @@ namespace gazebo
       zmq::message_t payloadMsg(sbuf.size());
       memcpy(payloadMsg.data(), sbuf.data(), sbuf.size());
 
-      this->statusPublisher->send(topicMsg, zmq::send_flags::sndmore);
-      this->statusPublisher->send(payloadMsg, zmq::send_flags::none);
+      ZmqSend(*this->statusPublisher, topicMsg, ZMQ_SNDMORE);
+      ZmqSend(*this->statusPublisher, payloadMsg, 0);
     }
 
     void OnUpdate(const common::UpdateInfo &info)
